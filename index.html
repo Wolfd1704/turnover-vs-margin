@@ -1,0 +1,964 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Оборачиваемость vs маржа — калькулятор</title>
+<style>
+  :root{
+    --bg:#0a0f15; --panel:#111a24; --panel2:#0d151d; --line:#1f2e3d;
+    --txt:#e8eef6; --muted:#8497aa; --dim:#5f7486;
+    --a:#34d399; --b:#f5a524; --accent:#5b9cf8; --bad:#f0546b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:radial-gradient(1100px 520px at 12% -12%, #13202d 0%, var(--bg) 62%) no-repeat, var(--bg);
+    color:var(--txt); padding:26px 22px 60px;
+    font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1180px;margin:0 auto}
+  header{margin-bottom:20px}
+  h1{font-size:21px;margin:0 0 6px;letter-spacing:-.2px}
+  .sub{color:var(--muted);font-size:13px;max-width:820px}
+  .sub code{background:#16212d;padding:1px 5px;border-radius:4px;color:#b9cde0;font-size:12px}
+
+  .row{display:grid;gap:14px}
+  .grid2{grid-template-columns:1fr 1fr}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 16px 14px}
+  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.09em;margin:0 0 14px;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:8px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 12px var(--c)}
+
+  .slider{margin-bottom:13px}
+  .slider .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px;gap:10px}
+  .slider .lbl{color:#a9bccd;font-size:12.5px}
+  .slider .val{font-variant-numeric:tabular-nums;font-weight:600;font-size:13px;color:var(--txt)}
+  .slider .val small{color:var(--muted);font-weight:400;font-size:11px}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;width:100%;height:18px;background:transparent;cursor:grab;margin:0
+  }
+  input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:3px;background:#1d2b39}
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--c);
+    margin-top:-5px;border:2px solid #0b1118;box-shadow:0 0 0 1px var(--c), 0 2px 6px #0008
+  }
+  input[type=range]::-moz-range-track{height:4px;border-radius:3px;background:#1d2b39}
+  input[type=range]::-moz-range-thumb{width:12px;height:12px;border:2px solid #0b1118;border-radius:50%;background:var(--c)}
+
+  .verdict{margin-top:14px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(180deg,#132030,#101a24);padding:18px 20px;display:flex;gap:26px;align-items:center;flex-wrap:wrap}
+  .verdict .big{font-size:26px;font-weight:700;letter-spacing:-.5px;line-height:1.15}
+  .verdict .big .win{color:var(--okc,#e8eef6)}
+  .verdict .why{color:var(--muted);font-size:13px;max-width:560px}
+  .verdict .why b{color:#cfdcea}
+  .tiles{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+  .verdict .tiles{margin-left:auto}
+  .tile{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-width:104px}
+  .tile .k{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+  .tile .v{font-size:16px;font-weight:650;font-variant-numeric:tabular-nums}
+
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  th,td{padding:8px 10px;text-align:right;border-bottom:1px solid #18242f}
+  th:first-child,td:first-child{text-align:left}
+  thead th{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;font-weight:600;border-bottom:1px solid var(--line)}
+  tbody tr:hover{background:#0e1721}
+  td .hint{color:var(--muted);font-size:11.5px;display:block;margin-top:1px}
+  .colA{color:var(--a)} .colB{color:var(--b)}
+  .mark{display:inline-block;font-size:11px;padding:1px 7px;border-radius:20px;font-weight:600}
+  .mark.win{background:#12331f linear-gradient(0deg,#0f3a24,#0f3a24);color:#5ee6a8;border:1px solid #1d6b42}
+  .mark.lose{background:#331319;color:#f58a9a;border:1px solid #6b2030}
+
+  canvas{width:100%;height:340px;display:block}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:8px}
+  .legend i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+  .legend i.band{height:9px;opacity:.28}
+
+  footer{color:#5d7386;font-size:12px;margin-top:22px;line-height:1.7;max-width:900px}
+  .btn{background:#16222f;color:#cfe0ef;border:1px solid var(--line);border-radius:9px;padding:7px 12px;font:inherit;font-size:12.5px;cursor:pointer}
+  .btn:hover{background:#1b2a3a;border-color:#2b4054}
+  .toolbar{display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+  .mcgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;align-items:start;margin-top:16px}
+  .mcgroup{border:1px solid #1a2734;border-radius:11px;padding:12px 14px 1px;background:#0e1721}
+  .mcgroup .gt{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--c);margin-bottom:13px;display:flex;align-items:center;gap:7px}
+  .mcgroup .gt .dot{width:7px;height:7px;box-shadow:0 0 10px var(--c)}
+  .mcgroup .inner{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:2px 16px}
+  .mcgroup .inner .slider{margin-bottom:12px}
+  .mcgroup .val{white-space:nowrap}
+  .switch{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;color:#a9bccd;font-size:12.5px;padding-top:6px}
+  .switch input{appearance:none;-webkit-appearance:none;width:38px;height:20px;border-radius:20px;background:#1d2b39;position:relative;cursor:pointer;transition:background .15s;margin:0;flex:0 0 auto;border:none;outline-offset:3px}
+  .switch input::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#7d93a8;transition:left .15s,background .15s}
+  .switch input:checked{background:#17563a}
+  .switch input:checked::after{left:20px;background:#5ee6a8}
+  input[type=range]:disabled{opacity:.3;cursor:not-allowed}
+  input[type=range]:disabled::-webkit-slider-thumb{cursor:not-allowed}
+  @media (max-width:820px){.mcgrid{grid-template-columns:1fr}}
+  .toolbar .gap{flex:1}
+  .note{color:#5d7386;font-size:12px}
+  @media (max-width:820px){.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Оборачиваемость против маржи</h1>
+    <div class="sub">
+      Сравнение двух методов при полном реинвесте: каждая сделка рискует <code>f</code> от <b>текущего</b> эквити,
+      поэтому капитал мультипликативен — <code>K = ∏(1+f·R)</code> и <code>∏(1−f)</code>. Порог оборачиваемости считается
+      по логарифмическому росту: <code>G = N·g</code>, где <code>g = p·ln(1+f(R−c)) + (1−p)·ln(1−f(1+c))</code>.
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <button class="btn" id="preset">Пример из задачи: 85% / 0.7 против 65% / 3</button>
+    <button class="btn" id="presetCost">То же, но с издержками 0.1R</button>
+    <button class="btn" id="presetWaves">То же, но с волнами по 10 сделок</button>
+    <div class="gap"></div>
+    <span class="note">просадки считаются Монте-Карло, остальное — аналитически</span>
+  </div>
+
+  <div class="row grid2" id="cards"></div>
+
+  <div class="card" style="margin-top:14px">
+    <h2><span class="dot" style="--c:var(--accent)"></span>Депозит и исполнение входа</h2>
+    <div class="mcgrid" id="capCols"></div>
+    <div class="note" id="capNote" style="margin-top:12px"></div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h2><span class="dot" style="--c:var(--accent)"></span>Кластеризация серий (цепь Маркова)</h2>
+    <label class="switch"><input type="checkbox" id="mcOn"><span>Режимы «норма / полоса» — у каждого метода свои</span></label>
+    <div class="mcgrid" id="mcCols"></div>
+    <div class="note" id="mcNote" style="margin-top:12px"></div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h2><span class="dot" style="--c:var(--accent)"></span>Вердикт</h2>
+    <div class="verdict" id="verdict">
+      <div>
+        <div class="big" id="vHead">—</div>
+        <div class="why" id="vWhy"></div>
+      </div>
+      <div class="slider" style="width:210px;margin:0;--c:var(--accent)">
+        <div class="top"><span class="lbl">Бюджет просадки</span>
+          <span class="val" id="vD">10%</span></div>
+        <input type="range" id="D" min="0.02" max="0.60" step="0.01" value="0.10">
+      </div>
+      <div class="tiles" id="vTiles"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h2><span class="dot" style="--c:var(--accent)"></span>Порог оборачиваемости при разных нормализациях</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Как уравниваем условия</th>
+          <th>Порог N<sub>A</sub>/N<sub>B</sub></th>
+          <th>У вас сейчас</th>
+          <th>Кто выигрывает</th>
+        </tr>
+      </thead>
+      <tbody id="thr"></tbody>
+    </table>
+    <div class="note" style="margin-top:10px">
+      Порог <b>X</b> читается так: оборачиваемость выигрывает, только если делает больше X сделок за тот же период.
+      «У вас сейчас» — отношение слайдеров «сделок за период».
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h2><span class="dot" style="--c:var(--accent)"></span>Веер капитала за период</h2>
+    <canvas id="chart"></canvas>
+    <div class="legend">
+      <span><i class="band" style="background:var(--a)"></i>A · коридор 5–95%</span>
+      <span><i style="background:var(--a)"></i>медиана A</span>
+      <span><i class="band" style="background:var(--b)"></i>B · коридор 5–95%</span>
+      <span><i style="background:var(--b)"></i>медиана B</span>
+      <span style="color:#4d6072">вертикальная ось логарифмическая</span>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h2><span class="dot" style="--c:var(--accent)"></span>Метрики</h2>
+    <table>
+      <thead>
+        <tr><th>Показатель</th><th class="colA">A · оборачиваемость</th><th class="colB">B · маржа</th></tr>
+      </thead>
+      <tbody id="metrics"></tbody>
+    </table>
+  </div>
+
+  <footer id="foot"></footer>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+/* ───────────────────────── состояние ───────────────────────── */
+const DEFAULTS = {
+  A: { p: 0.85, R: 0.70, f: 0.010, N: 800, c: 0.05 },
+  B: { p: 0.65, R: 3.00, f: 0.010, N: 200, c: 0.05 },
+  D: 0.10,                                   // бюджет просадки
+  // кластеризация серий: у каждого метода своя цепь и свои амплитуды
+  mc: { on: false,
+        A: { w: 0.70, pi: 0.25, dp: 0.10, kR: 0.60 },
+        B: { w: 0.70, pi: 0.25, dp: 0.10, kR: 0.60 } },
+  // капитал и исполнение входа: стоп в долях цены, доступное плечо (оборот/эквити), доля набранной позиции
+  cap: { A: { stop: 0.0020, lev: 10, fill: 1.00, adv: 0.10 },
+         B: { stop: 0.0200, lev: 2,  fill: 0.65, adv: 0.30 } }
+};
+
+const SPEC = [
+  { key:'p', label:'Винрейт',            min:0.50, max:0.98, step:0.005, fmt:v=>fmtPct(v,1) },
+  { key:'R', label:'Risk / Reward',      min:0.10, max:6.00, step:0.05,  fmt:v=>'1 : '+fmtN(v,2) },
+  { key:'f', label:'Риск на сделку',     min:0.001,max:0.10, step:0.0005,fmt:v=>fmtPct(v,2) },
+  { key:'N', label:'Сделок за период',   min:5,    max:3000, step:5,     fmt:v=>String(Math.round(v)) },
+  { key:'c', label:'Издержки (в R)',     min:0,    max:0.30, step:0.005, fmt:v=>fmtC(v) }
+];
+
+let S = JSON.parse(JSON.stringify(DEFAULTS));
+
+/* ───────────────────────── математика ───────────────────────── */
+const EPS = 1e-12;
+const clamp = (x,a,b) => Math.min(b, Math.max(a, x));
+
+/* ожидание в единицах риска */
+const expectancy = (p,R) => p*R - (1-p);            // = p(1+R) - 1
+
+/* лог-прирост одной сделки */
+function gTrade(p,R,f,c){
+  const up = 1 + f*(R-c);
+  const dn = 1 - f*(1+c);
+  if (up <= 0 || dn <= 0) return -Infinity;
+  return p*Math.log(up) + (1-p)*Math.log(dn);
+}
+
+/* волатильность лог-прироста */
+function gSd(p,R,f,c){
+  const x1 = Math.log(1 + f*(R-c)), x2 = Math.log(1 - f*(1+c));
+  const m  = p*x1 + (1-p)*x2;
+  return Math.sqrt(Math.max(0, p*x1*x1 + (1-p)*x2*x2 - m*m));
+}
+
+/* оптимальный размер ставки (Келли) — тернарный поиск максимума эффективного g(f) */
+function kellyF(p,R,c,reg){
+  const g = f => gEff(p,R,f,c,reg);
+  let a = 1e-6, b = 0.98/(1+c);
+  if (g(a) <= 0) return 0;
+  for (let i=0;i<160;i++){
+    const m1 = a + (b-a)/3, m2 = b - (b-a)/3;
+    if (g(m1) < g(m2)) a = m1; else b = m2;
+  }
+  const f = (a+b)/2;
+  return g(f) > 0 ? f : 0;
+}
+
+/* ожидаемая максимальная серия убытков за N сделок при независимых сделках */
+function streakIID(p,N){
+  const q = Math.max(1e-6, 1-p);
+  return Math.max(1, Math.log(Math.max(N*q,1)) / Math.log(1/q));
+}
+
+/* ставка, при которой просадка серии длиной L равна бюджету D */
+function fForDD(L,D,c){
+  return clamp(1 - Math.pow(1-D, 1/Math.max(1,L)), 0, 0.98/(1+c));
+}
+
+/* параметры марковских режимов метода: доля времени в полосе pi и средние длины волн.
+   a — вероятность норма → полоса, b — полоса → норма; стационарная доля полосы = a/(a+b) = pi.
+   Волны у A и B независимы: у каждого свои w/pi/dp/kR. */
+function regimeCfg(mc, on){
+  const m = mc || {};
+  const w = clamp(m.w, 0, 0.95), pib = clamp(m.pi, 0, 0.9);
+  return {
+    on: !!on && w > 0 && pib > 0,
+    pi: pib, dp: m.dp, kR: m.kR,
+    a: pib*(1-w),       // при w=0: a=pi, b=1-pi → состояние iid, как в обычной симуляции
+    b: (1-pib)*(1-w)
+  };
+}
+
+/* длина волны в сделках по вероятности переключения: среднее число сделок до смены режима */
+const waveLen = v => v > 0 ? Math.round(1/v) : Infinity;
+
+/* режим для конкретного метода: в полосе хуже и винрейт, и реальный R */
+function regimeOf(p,R,mc,on){
+  const cfg = regimeCfg(mc,on);
+  if (!cfg.on) return { on:false, pi:0 };
+  return {
+    on:true, pi: cfg.pi, a: cfg.a, b: cfg.b,
+    pBad: clamp(p - cfg.dp, 0.01, p),
+    RBad: Math.max(0, R*cfg.kR)
+  };
+}
+
+/* винрейт и R, усреднённые по времени в полосе — та же смесь режимов, что в E и g.
+   Единственное место, где считаются «фактические» p и R для подписей. */
+function mixReg(p, R, reg){
+  if (!reg || !reg.on) return { p, R };
+  return { p: (1-reg.pi)*p + reg.pi*reg.pBad,
+           R: (1-reg.pi)*R + reg.pi*reg.RBad };
+}
+
+/* эффективный рост за сделку: средневзвешенный по времени в полосе */
+function gEff(p,R,f,c,reg){
+  if (!reg || !reg.on) return gTrade(p,R,f,c);
+  return (1-reg.pi)*gTrade(p,R,f,c) + reg.pi*gTrade(reg.pBad,reg.RBad,f,c);
+}
+
+/* эффективная волатильность — закон полной дисперсии по режимам */
+function gSdEff(p,R,f,c,reg){
+  if (!reg || !reg.on) return gSd(p,R,f,c);
+  const m1 = gTrade(p,R,f,c),              s1 = gSd(p,R,f,c);
+  const m2 = gTrade(reg.pBad,reg.RBad,f,c), s2 = gSd(reg.pBad,reg.RBad,f,c);
+  const m  = (1-reg.pi)*m1 + reg.pi*m2;
+  const e2 = (1-reg.pi)*(s1*s1+m1*m1) + reg.pi*(s2*s2+m2*m2);
+  return Math.sqrt(Math.max(0, e2 - m*m));
+}
+
+/* точка безубыточности: винрейт, при котором ожидание после издержек равно нулю.
+   Корень ищется по той же функции, что показывает строка «Ожидание» (eEff с её режимами
+   и клампингом винрейта в полосе), поэтому расхождение с таблицей невозможно по построению.
+   Ожидание монотонно растёт с винрейтом, так что достаточно бисекции. */
+function pBreakEven(R, c, mc, on){
+  const mu = p => eEff(p, R, regimeOf(p, R, mc, on)) - c;
+  let lo = 0, hi = 1;
+  if (mu(lo) > 0) return 0;      // безубыточен даже при нулевом винрейте
+  if (mu(hi) < 0) return Infinity; // безубытка недостижима: 100% винрейта не хватает
+  for (let i = 0; i < 48; i++){
+    const mid = (lo + hi) / 2;
+    if (mu(mid) < 0) lo = mid; else hi = mid;
+  }
+  return hi;
+}
+
+/* эффективное ожидание в единицах риска */
+function eEff(p,R,reg){
+  if (!reg || !reg.on) return expectancy(p,R);
+  return (1-reg.pi)*expectancy(p,R) + reg.pi*expectancy(reg.pBad,reg.RBad);
+}
+
+/* ───────────────────────── статистика ───────────────────────── */
+/* стоп → размер позиции: чтобы рискнуть f при стопе s, оборот должен быть f/s от депозита,
+   а плечо L разрешает оборот не больше L·эквити, то есть риск не больше L·s. */
+/* Единственное место, где считаются потолок плеча, фактическая позиция и штраф за недобор.
+   Все тексты, подписи и таблицы читают этот объект — других пересчётов в UI нет. */
+function capCfg(m, capIn){
+  const c = capIn || { stop: 0.01, lev: 100, fill: 1, adv: 0 };
+  const stop = clamp(c.stop, 1e-4, 1);
+  const lev  = clamp(c.lev, 1, 200);
+  const fill = clamp(c.fill, 0.05, 1);
+  const adv  = clamp(c.adv == null ? 0 : c.adv, 0, 3);      // п.п. винрейта на каждые 10 п.п. недобора
+  const pen  = adv * (1 - fill) * 10 / 100;                  // та же величина в долях винрейта
+  const capR = lev*stop;                                     // потолок риска: f ≤ плечо × стоп
+  const fCap = Math.min(m.f, capR);                          // капитал/плечо не дают поставить больше
+  return {
+    stop, lev, fill, adv, pen, capR,
+    needLev: m.f / stop,          // во сколько раз оборот позиции больше депозита
+    capped: m.f > capR + 1e-12,
+    fEff: fCap * fill,            // фактическая позиция с учётом наполнения
+    pBase: m.p,                   // винрейт со слайдера
+    p: clamp(m.p - pen, 0.01, m.p) // винрейт после штрафа за недобор
+  };
+}
+
+/* плоский снимок настроек метода — единственное, что модель берёт из состояния */
+function inputsOf(side){
+  return { m: S[side], cap: S.cap && S.cap[side], mc: S.mc[side], mcOn: S.mc.on, D: S.D };
+}
+
+function snap(inp){
+  const { m, cap: capData, mc, mcOn, D } = inp;
+  const {R,c,N} = m;
+  const cap  = capCfg(m, capData);
+  const p    = cap.p;                       // уже фактический винрейт
+  const reg  = regimeOf(p, R, mc, mcOn);
+  const E    = eEff(p,R,reg);
+  const Enet = E - c;
+  const pBE  = pBreakEven(R, c, mc, mcOn);   // винрейт нулевого ожидания после издержек
+  const { p: pTime, R: RTime } = mixReg(p, R, reg);   // фактические p и R за период
+  const g    = gEff(p,R,cap.fEff,c,reg);
+  const sd   = gSdEff(p,R,cap.fEff,c,reg);
+  const kelly = kellyF(p,R,c,reg);
+  return {
+    p, R, pTime, RTime, N, c, reg, cap,
+    fReq: m.f,                       // заявленный риск со слайдера — до потолка плеча и наполнения
+    ddBudget: D,                     // равный бюджет просадки: один на обе стороны
+    E, Enet, pBE, margin: p - pBE,   // margin — запас прочности винрейта, в долях
+    g,
+    kelly,
+    kellyEff: Math.min(kelly, cap.capR) * cap.fill,   // что от Келли реально можно поставить
+    sharpe: sd > 0 ? g/sd : 0,
+    mult: Math.exp(clamp(g*N, -50, 50)),
+    logPeriod: g*N
+  };
+}
+
+/* серия убытков и ставка под бюджет просадки — зависят от режима серий */
+function attachStreak(m, mc){
+  if (m.reg && m.reg.on){
+    m.L = mc.streakMed; m.L90 = mc.streak90; m.Lsrc = 'по симуляции с волнами';
+  } else {
+    m.L = streakIID(m.p, m.N); m.L90 = m.L; m.Lsrc = 'аналитически (сделки независимы)';
+  }
+  m.fDD = Math.min(fForDD(m.L, m.ddBudget, m.c), m.cap.capR) * m.cap.fill;
+  return m;
+}
+
+/* Монте-Карло: веер капитала + просадки */
+function simulate(m, paths, points){
+  const {p,R,c,N} = m;
+  const f = m.cap.fEff;                      // фактическая позиция: после потолка плеча и наполнения
+  const reg  = m.reg;                        // режимы уже посчитаны в снимке
+  const lose    = 1 - f*(1+c);
+  const winGood = 1 + f*(R-c);
+  const winBad  = reg.on ? Math.max(1e-6, 1 + f*(reg.RBad - c)) : winGood;
+  const samples = Array.from({length: points+1}, () => new Float64Array(paths));
+  const mdd = new Float64Array(paths);
+  const fin = new Float64Array(paths);
+  const streakLen = new Float64Array(paths);
+  const stepEvery = Math.max(1, N/points);
+  let nextAt = 0;
+
+  for (let k=0;k<paths;k++){
+    let x = 1, peak = 1, worst = 0, j = 0, run = 0, maxRun = 0;
+    let good = !reg.on || Math.random() >= reg.pi;   // старт по стационарной частоте
+    samples[0][k] = 1;
+    for (let i=1;i<=N;i++){
+      // марковское переключение режима, затем сделка с параметрами этого режима
+      if (reg.on && Math.random() < (good ? reg.a : reg.b)) good = !good;
+      const wp = reg.on ? (good ? p : reg.pBad) : p;
+      if (Math.random() < wp){
+        x *= (reg.on && !good) ? winBad : winGood; run = 0;
+      } else {
+        x *= lose; run++;
+        if (run > maxRun) maxRun = run;
+      }
+      if (x > peak) peak = x;
+      const d = 1 - x/peak;
+      if (d > worst) worst = d;
+      if (i >= nextAt && j < points){
+        samples[++j][k] = x;
+        nextAt = (j+1)*stepEvery;
+      }
+    }
+    while (j < points) samples[++j][k] = x;
+    mdd[k] = worst; fin[k] = x; streakLen[k] = maxRun;
+  }
+  // перцентили: сортируем типизированный массив (числовая сортировка по умолчанию, без компаратора)
+  const stat = (src) => { const a = Float64Array.from(src); a.sort(); return a; };
+  const at = (a, q) => a[clamp(Math.floor(q*(a.length-1)), 0, a.length-1)];
+  const band = { p5:[], p50:[], p95:[] };
+  for (const s of samples){
+    const sorted = stat(s);
+    band.p5.push(at(sorted,0.05)); band.p50.push(at(sorted,0.50)); band.p95.push(at(sorted,0.95));
+  }
+  const mdds = stat(mdd), fins = stat(fin), strs = stat(streakLen);
+  return {
+    band,
+    mddMed: at(mdds,0.50),
+    mdd95:  at(mdds,0.95),
+    mdd50:  mdd.filter(d=>d>=0.5).length/mdd.length,
+    finMed: at(fins,0.50),
+    streakMed: at(strs,0.50),
+    streak90:  at(strs,0.90)
+  };
+}
+
+/* ───────────────────────── форматирование ───────────────────────── */
+/* единственная реализация «знак + число + единица»: все скалярные подписи идут через неё */
+const fmtN   = (v, d=3, unit='', plus=false) =>
+  (plus && v >= 0 ? '+' : '') + v.toFixed(d) + unit;
+const fmtR     = v => fmtN(v, 3, 'R', true);        // ожидание и результат, в R, со знаком
+const fmtC     = v => fmtN(v, 2, 'R');              // издержки, в R, без знака
+const fmtPct   = (v,d=1) => fmtN(v*100, d, '%');
+const fmtPP    = (v, plus) => fmtN(v*100, 1, ' п.п.', plus);
+const fmtLev   = v => fmtN(v, 1, '×');              // плечо / оборот в разах
+const fmtNeed  = v => fmtN(v, 1, '× депозита');     // оборот позиции относительно депозита
+const fmtSharpe = v => fmtN(v, 3);                 // одна точность для метрик и подсказок
+const fmtLen   = (v, unit='') => (isFinite(v) ? String(v) : '∞') + unit; // длина волны
+const fmtX     = v => v < 0.01 ? '<0.01×'
+                     : v >= 1000 ? Math.round(v).toLocaleString('ru-RU') + '×'
+                     : v >= 10 ? v.toFixed(1) + '×' : v.toFixed(2) + '×';
+const fmtRatio = v => v >= 100 ? '>' + Math.round(v) + '×' : v.toFixed(2) + '×';
+
+/* ───────────────────────── UI: слaйдеры ───────────────────────── */
+function buildCards(){
+  const host = document.getElementById('cards');
+  host.innerHTML = '';
+  for (const side of ['A','B']){
+    const color = side === 'A' ? 'var(--a)' : 'var(--b)';
+    const name  = side === 'A' ? 'A · оборачиваемость' : 'B · маржа';
+    const card  = document.createElement('div');
+    card.className = 'card';
+    card.style.setProperty('--c', color);
+    card.innerHTML = `<h2><span class="dot"></span>${name}</h2>` + SPEC.map(sp => `
+      <div class="slider">
+        <div class="top">
+          <span class="lbl">${sp.label}</span>
+          <span class="val" id="v-${side}-${sp.key}"></span>
+        </div>
+        <input type="range" id="${side}-${sp.key}" min="${sp.min}" max="${sp.max}" step="${sp.step}">
+      </div>`).join('');
+    host.appendChild(card);
+
+    for (const sp of SPEC){
+      const el = card.querySelector('#' + side + '-' + sp.key);
+      el.value = S[side][sp.key];
+      el.addEventListener('input', () => {
+        S[side][sp.key] = parseFloat(el.value);
+        schedule();
+      });
+      card.querySelector('#v-' + side + '-' + sp.key).textContent = sp.fmt(S[side][sp.key]);
+    }
+  }
+}
+
+/* режим кластеризации: своя цепь и свои амплитуды у каждого метода */
+const MCSPEC = [
+  { key:'w',  label:'Сила волн',          min:0,   max:0.95, step:0.01 },
+  { key:'pi', label:'Время в полосе',     min:0,   max:0.80, step:0.01 },
+  { key:'dp', label:'Просадка винрейта',  min:0,   max:0.35, step:0.01 },
+  { key:'kR', label:'R в полосе',            min:0.10, max:1,   step:0.05 }
+];
+
+function buildMC(){
+  const on = document.getElementById('mcOn');
+  const host = document.getElementById('mcCols');
+  on.checked = S.mc.on;
+  host.innerHTML = '';
+
+  for (const side of ['A','B']){
+    const name = side === 'A' ? 'A · оборачиваемость' : 'B · маржа';
+    const grp = document.createElement('div');
+    grp.className = 'mcgroup';
+    grp.style.setProperty('--c', side === 'A' ? 'var(--a)' : 'var(--b)');
+    grp.innerHTML = `<div class="gt"><span class="dot"></span>${name}</div><div class="inner">`
+      + MCSPEC.map(sp => `
+      <div class="slider">
+        <div class="top"><span class="lbl">${sp.label}</span><span class="val" id="mcV-${side}-${sp.key}"></span></div>
+        <input type="range" id="mcR-${side}-${sp.key}" min="${sp.min}" max="${sp.max}" step="${sp.step}">
+      </div>`).join('') + '</div>';
+    host.appendChild(grp);
+
+    for (const sp of MCSPEC){
+      const el = grp.querySelector(`#mcR-${side}-${sp.key}`);
+      el.value = S.mc[side][sp.key];
+      // on* — а не addEventListener: buildMC вызывается повторно при пресетах
+      el.oninput = () => { S.mc[side][sp.key] = parseFloat(el.value); syncMC(); schedule(); };
+    }
+  }
+
+  function syncMC(){
+    for (const side of ['A','B']){
+      const c = regimeCfg(S.mc[side], S.mc.on);
+      const setV = (k, v) => { const el = document.getElementById(`mcV-${side}-${k}`); if (el) el.textContent = v; };
+      const tip = (k, v) => { const el = document.getElementById(`mcV-${side}-${k}`); if (el) el.title = v; };
+      setV('w', fmtLen(waveLen(c.a)) + ' / ' + fmtLen(waveLen(c.b), ' сд.'));
+      tip('w', 'длины волн: норма / полоса, сделок');
+      setV('pi', fmtPct(S.mc[side].pi, 0));
+      tip('pi', 'доля времени в полосе');
+      setV('dp', '−' + fmtN(S.mc[side].dp*100, 0, ' п.п.'));
+      tip('dp', 'на сколько пунктов падает винрейт в полосе');
+      setV('kR', fmtPct(S.mc[side].kR, 0));
+      tip('kR', 'какая доля обычного R остаётся в полосе');
+      for (const sp of MCSPEC){
+        const el = document.getElementById(`mcR-${side}-${sp.key}`);
+        if (el) el.disabled = !S.mc.on;
+      }
+    }
+  }
+
+  on.onchange = () => { S.mc.on = on.checked; syncMC(); schedule(); };
+  syncMC();
+}
+
+function renderMCNote(A, B){
+  const el = document.getElementById('mcNote');
+  const rA = A.reg, rB = B.reg;
+  if (!rA.on && !rB.on){
+    el.innerHTML = 'Сделки розыгрываются независимо: серии убытков геометрические. '
+      + 'Включите режимы, чтобы полосы невезения шли волнами — в полосе проседают и винрейт, и реальный R, '
+      + 'а у каждого метода своя цепь: волны не обязаны совпадать.';
+    return;
+  }
+  const part = (side, m) => {
+    const r = m.reg;
+    if (!r.on) return `<b class="col${side}">${side}</b> — без волн, сделки независимы`;
+    const b = expectancy(m.p, m.R), e = eEff(m.p, m.R, r);
+    const drop = b > 0 ? ` (${fmtPct((e - b)/b,0)})` : '';
+    return `<b class="col${side}">${side}</b>: полоса ${fmtPct(r.pi,0)} времени, ≈${fmtLen(waveLen(r.a))} сделок нормы и ≈${fmtLen(waveLen(r.b))} полосы; `
+      + `в полосе винрейт ${fmtPct(r.pBad)} и R ${fmtN(r.RBad, 2)}; эдж ${fmtR(b)} → ${fmtR(e)}${drop}`;
+  };
+  const both = rA.on && rB.on;
+  el.innerHTML = part('A', A) + '. ' + part('B', B) + '. '
+    + (both
+        ? `<span style="color:#4d6072">Цепи независимы, поэтому полосы у методов наступают в разные моменты: оба одновременно невезёт ${fmtPct(rA.pi*rB.pi,0)} времени, а не ${fmtPct(Math.max(rA.pi,rB.pi),0)}.</span>`
+        : `<span style="color:#4d6072">Волны включены только у ${rA.on ? 'A' : 'B'}: второй метод в это время работает в обычном независимом режиме, так что его просадки не совпадают с полосами первого.</span>`);
+}
+
+/* депозит и исполнение входа: стоп, плечо, наполнение — у каждого метода свои */
+const CAPSPEC = [
+  { key:'stop', label:'Стоп (от цены)',          min:0.0005, max:0.0800, step:0.0005 },
+  { key:'lev',  label:'Плечо (оборот / эквити)', min:1,      max:50,     step:0.5 },
+  { key:'fill', label:'Наполнение входа',        min:0.20,   max:1,      step:0.05 },
+  { key:'adv',  label:'Штраф за недобор',        min:0,      max:2,      step:0.05 }
+];
+
+function buildCap(){
+  const host = document.getElementById('capCols');
+  if (!host) return;
+  host.innerHTML = '';
+
+  for (const side of ['A','B']){
+    const name = side === 'A' ? 'A · оборачиваемость' : 'B · маржа';
+    const grp = document.createElement('div');
+    grp.className = 'mcgroup';
+    grp.style.setProperty('--c', side === 'A' ? 'var(--a)' : 'var(--b)');
+    grp.innerHTML = `<div class="gt"><span class="dot"></span>${name}</div><div class="inner">`
+      + CAPSPEC.map(sp => `
+      <div class="slider">
+        <div class="top"><span class="lbl">${sp.label}</span><span class="val" id="capV-${side}-${sp.key}"></span></div>
+        <input type="range" id="capI-${side}-${sp.key}" min="${sp.min}" max="${sp.max}" step="${sp.step}">
+      </div>`).join('') + '</div>';
+    host.appendChild(grp);
+
+    for (const sp of CAPSPEC){
+      const el = grp.querySelector(`#capI-${side}-${sp.key}`);
+      el.value = S.cap[side][sp.key];
+      el.oninput = () => { S.cap[side][sp.key] = parseFloat(el.value); syncCap(); schedule(); };
+    }
+  }
+  syncCap();
+
+  function syncCap(){
+    for (const side of ['A','B']){
+      const cap = capCfg(S[side], S.cap[side]);
+      const setV = (k, v, tip) => { const el = document.getElementById(`capV-${side}-${k}`); if (el){ el.textContent = v; el.title = tip || ''; } };
+      setV('stop', fmtPct(cap.stop,2), 'расстояние до стопа в процентах от цены');
+      setV('lev',  fmtLev(cap.lev), 'во сколько раз оборот позиции может превышать депозит');
+      setV('fill', fmtPct(cap.fill,0), 'какая доля заявленного объёма реально набирается');
+      setV('adv',  fmtN(cap.adv, 2) + ' → −' + fmtN(cap.pen*100, 2, ' п.п.'),
+           'п.п. винрейта на каждые 10 п.п. недобора: лимитники заполняются охотнее там, где цена идёт против вас');
+    }
+  }
+}
+
+function renderCapNote(A, B){
+  const el = document.getElementById('capNote');
+  if (!el) return;
+  const part = (side, s) => {
+    const c = s.cap;
+    return `<b class="col${side}">${side}</b>: стоп ${fmtPct(c.stop,2)}, риск ${fmtPct(s.fReq,2)} — `
+      + `оборот ${fmtNeed(c.needLev)} (плечо ${fmtLev(c.needLev)} при доступном ${fmtLev(c.lev)})`
+      + `${c.capped ? `, <b style="color:var(--bad)">риск урезан капиталом до ${fmtPct(c.capR,2)}</b>` : ''}`
+      + `; наполнение ${fmtPct(c.fill,0)} → фактический риск ${fmtPct(c.fEff,2)} на сделку`
+      + (c.pen > 1e-9
+          ? `, недобор ${fmtPct(1-c.fill,0)} даёт <b style="color:var(--b)">−${fmtN(c.pen*100, 2, ' п.п.')} винрейта</b> (${fmtPct(c.pBase)} → ${fmtPct(s.p)}${s.reg.on ? `, а с волнами по времени ${fmtPct(s.pTime)}` : ''})`
+          : '');
+  };
+  const ratio = A.cap.needLev / B.cap.needLev;
+  el.innerHTML = part('A',A) + '. ' + part('B',B) + '. '
+    + `<span style="color:#4d6072">Один и тот же риск на сделку требует у A в ${fmtN(ratio, 1)} раза большего оборота, чем у B: `
+    + `короткий стоп раздувает позицию относительно депозита, поэтому оборачиваемость упирается в капитал и плечо — `
+    + `при их нехватке риск урезается и рост падает. У B широкий диапазон даёт маленькую позицию и низкую загрузку капитала, `
+    + `зато набор идёт лесенкой и часто не доходит до полного: недобранная часть просто не участвует в результате.</span>`;
+}
+
+/* бюджет просадки — общий слайдер в блоке вердикта */
+function buildBudget(){
+  const inp = document.getElementById('D');
+  inp.value = S.D;
+  document.getElementById('vD').textContent = fmtPct(S.D,0);
+  inp.oninput = () => {
+    S.D = parseFloat(inp.value);
+    document.getElementById('vD').textContent = fmtPct(S.D,0);
+    schedule();
+  };
+}
+
+/* ───────────────────────── UI: отрисовка ───────────────────────── */
+let timer = 0;
+function schedule(){ if (!timer) timer = setTimeout(() => { timer = 0; render(); }, 16); }
+
+function render(){
+  // подписи ползунков
+  for (const side of ['A','B'])
+    for (const sp of SPEC){
+      const out = document.getElementById(`v-${side}-${sp.key}`);
+      if (out) out.textContent = sp.fmt(S[side][sp.key]);
+    }
+
+  const A = snap(inputsOf('A')), B = snap(inputsOf('B'));
+  const ratio = A.N / B.N;
+
+  // бюджет симуляции: держим пересчёт в районе 20 мс, чтобы перетаскивание ползунка было плавным
+  const paths  = Math.round(clamp(1.2e6 / Math.max(A.N, B.N), 250, 600));
+  const mcA = simulate(A, paths, 140);
+  const mcB = simulate(B, paths, 140);
+  attachStreak(A, mcA); attachStreak(B, mcB);
+
+  renderMCNote(A, B);
+  renderCapNote(A, B);
+  const thrRows = thresholdRows(A, B, ratio);
+  renderVerdict(A, B, ratio, thrRows[0]);
+  renderThresholds(thrRows, A, ratio);
+  renderMetrics(A, B, mcA, mcB);
+  drawChart(mcA, mcB);
+}
+
+function renderVerdict(A, B, ratio, base){   // base — первая строка порогов: порог и решение
+  const box = document.getElementById('vHead');
+  const why = document.getElementById('vWhy');
+  const tiles = document.getElementById('vTiles');
+
+  const aAlive = A.g > 0, bAlive = B.g > 0;
+  let head, cls, text, winner = null;
+
+  if (!aAlive && !bAlive){
+    head = 'Обе конфигурации убыточны'; cls = 'var(--bad)';
+    text = 'Ожидание после издержек отрицательное: такая торговля не зарабатывает ни на обороте, ни на марже.';
+  } else if (!aAlive){
+    head = 'Оборачиваемость убыточна'; cls = 'var(--b)';
+    text = `При фактическом винрейте ${fmtPct(A.pTime)} и издержках ${fmtC(A.c)} каждая сделка A в среднем теряет.
+            Маржа работает, пока её издержки не съедят ${fmtR(B.E)} ожидания.`;
+    winner = 'B';
+  } else if (!bAlive){
+    head = 'Маржа убыточна'; cls = 'var(--a)';
+    text = `Ожидание B после издержек отрицательное — оборачиваемость выигрывает «по техническим причинам».`;
+    winner = 'A';
+  } else {
+    const thr = base.val;                      // сколько сделок нужно A — из таблицы порогов
+    const winsA = base.ok;
+    head = winsA ? `Оборачиваемость выигрывает` : `Маржа выигрывает`;
+    cls  = winsA ? 'var(--a)' : 'var(--b)';
+    winner = winsA ? 'A' : 'B';
+    const needTrades = Math.round(B.N * thr);
+    text = `A нужно <b>больше ${fmtRatio(thr)}</b> сделок за тот же период, чтобы обогнать B по росту капитала.
+            Сейчас у A <b>${fmtN(ratio, 2, '×')}</b> от B — это ${ratio > thr
+              ? `<b style="color:var(--a)">${fmtPct(ratio/thr - 1,0)} выше порога</b>`
+              : `<b style="color:var(--b)">${fmtPct(1 - ratio/thr,0)} ниже порога</b>`}.
+            Для равенства A нужен ${needTrades.toLocaleString('ru-RU')} сделок при ${Math.round(B.N)} у B.`;
+  }
+  box.textContent = head; box.style.color = cls;
+  why.innerHTML = text;
+
+  // запас прочности выигрывающего метода — те же числа снимка, что в таблице метрик
+  const win = winner === 'A' ? A : winner === 'B' ? B : null;
+  if (win && win.margin > 0)
+    why.insertAdjacentHTML('beforeend',
+      `<br>Винрейт ${winner} может упасть на <b>${fmtPP(win.margin)}</b> до <b>${fmtPct(win.pBE,1)}</b>, прежде чем ожидание обнулится.`);
+
+  tiles.innerHTML = `
+    <div class="tile"><div class="k">A за период</div><div class="v colA">${fmtX(A.mult)}</div></div>
+    <div class="tile"><div class="k">B за период</div><div class="v colB">${fmtX(B.mult)}</div></div>`;
+}
+
+/* пороги оборачиваемости: единственный расчёт порога и решения «кто выигрывает».
+   Каждая строка несёт и величину (val), и решение (ok) — вердикт читает первую строку,
+   поэтому порог в тексте вердикта и в таблице — физически одно число. */
+function thresholdRows(A, B, ratio){
+  const rows = [];
+  const push = (label, hint, val) =>
+    rows.push({ label, hint, val, ok: isFinite(val) ? ratio > val : true });
+
+  // 1. при текущих рисках каждого
+  push('При ваших рисках на сделку',
+    `факт. риск A: ${fmtPct(A.cap.fEff,2)}, B: ${fmtPct(B.cap.fEff,2)} (плечо и наполнение), издержки ${fmtC(A.c)} / ${fmtC(B.c)}`,
+    A.g > 0 ? B.g / A.g : Infinity);
+
+  // 2. линейный предел (малый риск, f→0)
+  push('Линейный предел: E<sub>B</sub> / E<sub>A</sub>',
+    'при пренебрежимо малом риске, растёт линейно — верхняя граница порога',
+    A.Enet > 0 ? B.Enet / A.Enet : Infinity);
+
+  // 3. равный бюджет просадки
+  const gA_dd = gEff(A.p, A.R, A.fDD, A.c, A.reg);
+  const gB_dd = gEff(B.p, B.R, B.fDD, B.c, B.reg);
+  const tagA = (A.reg && A.reg.on) ? 'волны' : 'без волн';
+  const tagB = (B.reg && B.reg.on) ? 'волны' : 'без волн';
+  push(`Равный бюджет просадки ${fmtPct(A.ddBudget,0)}`,
+    `A может рисковать ${fmtPct(A.fDD,2)} (серия ~${fmtN(A.L,1)}, ${tagA}), B — ${fmtPct(B.fDD,2)} (серия ~${fmtN(B.L,1)}, ${tagB})`,
+    gA_dd > 0 ? gB_dd / gA_dd : Infinity);
+
+  // 4. каждый на своём Келли — но не выше потолка плеча и с поправкой на наполнение
+  const fKa = A.kellyEff, fKb = B.kellyEff;
+  const gA_k = fKa > 0 ? gEff(A.p, A.R, fKa, A.c, A.reg) : 0;
+  const gB_k = fKb > 0 ? gEff(B.p, B.R, fKb, B.c, B.reg) : 0;
+  push('Каждый на своём оптимуме (Келли)',
+    `f* = ${fmtPct(A.kelly,1)} у A и ${fmtPct(B.kelly,1)} у B, но не выше потолка плеча (${fmtPct(A.cap.capR,2)} / ${fmtPct(B.cap.capR,2)}) и с поправкой на наполнение`,
+    gA_k > 0 ? gB_k / gA_k : Infinity);
+
+  // 5. по Sharpe (равная годовая волатильность)
+  push('По Sharpe (равная волатильность)',
+    `Sharpe на сделку: A ${fmtSharpe(A.sharpe)}, B ${fmtSharpe(B.sharpe)} — порог растёт как квадрат отношения`,
+    A.sharpe > 0 ? Math.pow(B.sharpe / A.sharpe, 2) : Infinity);
+
+  return rows;
+}
+
+function renderThresholds(rows, A, ratio){
+  document.getElementById('thr').innerHTML = rows.map(r => {
+    const cmp = isFinite(r.val)
+      ? (r.ok ? '<span class="mark win">оборачиваемость</span>' : '<span class="mark lose">маржа</span>')
+      : (A.g > 0 ? '<span class="mark win">недостижимо</span>' : '<span class="mark lose">маржа</span>');
+    return `<tr>
+      <td>${r.label}<span class="hint">${r.hint}</span></td>
+      <td><b>${isFinite(r.val) ? fmtRatio(r.val) : '∞'}</b></td>
+      <td>${fmtN(ratio, 2, '×')}</td>
+      <td>${cmp}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderMetrics(A, B, mcA, mcB){
+  const row = (label, a, b, hint='') =>
+    `<tr><td>${label}${hint?`<span class="hint">${hint}</span>`:''}</td>
+      <td class="colA">${a}</td><td class="colB">${b}</td></tr>`;
+
+  const pbeCell    = m => Number.isFinite(m.pBE) ? fmtPct(m.pBE,1) : 'недостижимо';
+  const marginCell = m => Number.isFinite(m.pBE) ? fmtPP(m.margin, true) : '—';
+
+  document.getElementById('metrics').innerHTML = [
+    row('Ожидание на сделку', fmtR(A.E), fmtR(B.E), 'p·R − (1−p), в единицах риска; с волнами — средневзвешенное по режимам'),
+    row('Ожидание после издержек', fmtR(A.Enet), fmtR(B.Enet)),
+    row('Оборот на 1R (риск / стоп)', fmtNeed(A.cap.needLev), fmtNeed(B.cap.needLev),
+        'короткий стоп делает позицию крупной: оборот = риск / стоп, в разах от депозита'),
+    row('Плечо и потолок риска', fmtLev(A.cap.lev)+' · '+fmtPct(A.cap.capR,2), fmtLev(B.cap.lev)+' · '+fmtPct(B.cap.capR,2),
+        'больше плечо × стоп рисковать нельзя — позицию не поставить'),
+    row('Факт. риск (плечо + наполнение)', fmtPct(A.cap.fEff,2), fmtPct(B.cap.fEff,2),
+        'min(f, плечо×стоп) × наполнение; на этом риске считаются рост, капитал и просадки'),
+    row('Фактический винрейт / R', fmtPct(A.pTime)+' · '+fmtN(A.RTime,2), fmtPct(B.pTime)+' · '+fmtN(B.RTime,2),
+        `за период с учётом доли времени в полосе; штраф за недобор: −${fmtN(A.cap.pen*100,2)} / −${fmtN(B.cap.pen*100,2)} п.п.`),
+    row('Безубыточный винрейт', pbeCell(A), pbeCell(B),
+        'винрейт, при котором ожидание после издержек равно нулю; с волнами — по той же смеси режимов, что в строке «Ожидание»; «недостижимо» — издержки съедают даже 100% винрейта'),
+    row('Запас прочности винрейта', marginCell(A), marginCell(B),
+        'фактический винрейт минус безубыточный; меньше нуля — торговля уже убыточна'),
+    row('Рост за сделку (log, геом.)', fmtPct(A.g,3), fmtPct(B.g,3), 'g = смесь режимов по времени: (1−π)·g(норма) + π·g(полоса)'),
+    row('ln-прирост за период', A.logPeriod.toFixed(2), B.logPeriod.toFixed(2), `g·N при ${Math.round(A.N)} / ${Math.round(B.N)} сделках; рост капитала = e^этого`),
+    row('Капитал: медиана модели', fmtX(A.mult), fmtX(B.mult), 'e^(g·N), без случайности'),
+    row('Капитал: медиана Монте-Карло', fmtX(mcA.finMed), fmtX(mcB.finMed), 'по симуляции с сериями'),
+    row('Оптимум Келли: чистый → фактический', fmtPct(A.kelly,1)+' → '+fmtPct(A.kellyEff,2), fmtPct(B.kelly,1)+' → '+fmtPct(B.kellyEff,2),
+        'слева — теоретический максимум роста, справа — сколько можно поставить с учётом потолка плеча (плечо×стоп) и наполнения; порог по Келли считается на правой величине'),
+    row('Sharpe на сделку', fmtSharpe(A.sharpe), fmtSharpe(B.sharpe)),
+    row('Макс. серия убытков', fmtN(A.L,1,' подряд'), fmtN(B.L,1,' подряд'),
+        `за N сделок, ${A.Lsrc}; 90-й перцентиль: ${fmtN(A.L90,1)} / ${fmtN(B.L90,1)}`),
+    row(`Ставка под просадку ${fmtPct(A.ddBudget,0)}`, fmtPct(A.fDD,2), fmtPct(B.fDD,2), 'f = 1 − (1−D)^(1/L)'),
+    row('Просадка: медиана MC', fmtPct(mcA.mddMed), fmtPct(mcB.mddMed)),
+    row('Просадка: 95-й перцентиль', fmtPct(mcA.mdd95), fmtPct(mcB.mdd95)),
+    row('P(просадка ≥ 50%)', fmtPct(mcA.mdd50,1), fmtPct(mcB.mdd50,1))
+  ].join('');
+}
+
+/* ───────────────────────── график ───────────────────────── */
+function drawChart(mcA, mcB){
+  const cv = document.getElementById('chart');
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== Math.round(W*dpr)) { cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,W,H);
+
+  const pad = { l: 52, r: 14, t: 12, b: 26 };
+  const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+
+  const lo = Math.log10(Math.max(0.2, Math.min(...mcA.band.p5, ...mcB.band.p5)));
+  const hi = Math.log10(Math.max(1.05, Math.max(...mcA.band.p95, ...mcB.band.p95)));
+  const padY = (hi - lo) * 0.06;
+  const y0 = lo - padY, y1 = hi + padY;
+  const X = t => pad.l + t*iw;
+  const Y = v => pad.t + ih - ((Math.log10(Math.max(1e-6,v)) - y0) / (y1 - y0)) * ih;
+
+  // сетка
+  const ticks = [];
+  for (let e = Math.floor(y0); e <= Math.ceil(y1); e++)
+    for (const m of [1,2,5]) { const v = m*Math.pow(10,e); if (Math.log10(v) >= y0 && Math.log10(v) <= y1) ticks.push(v); }
+  ctx.font = '11px -apple-system,Segoe UI,Roboto,sans-serif';
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (const v of ticks){
+    const y = Y(v);
+    ctx.strokeStyle = v === 1 ? '#2b4054' : '#172431';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W-pad.r, y); ctx.stroke();
+    ctx.fillStyle = v === 1 ? '#7d93a8' : '#4d6072';
+    ctx.fillText(v >= 1 ? (v>=1000 ? (v/1000)+'k' : v) + '×' : v.toFixed(1)+'×', pad.l-8, y);
+  }
+  // ось X
+  ctx.textAlign = 'center'; ctx.fillStyle = '#4d6072';
+  for (let k=0;k<=4;k++){
+    const t = k/4, x = X(t);
+    ctx.fillText(k===4 ? 'конец периода' : Math.round(t*100)+'%', x, H-10);
+  }
+
+  const series = [
+    { d: mcA, color:'52,211,153' },
+    { d: mcB, color:'245,165,36' }
+  ];
+
+  for (const s of series){
+    const n = s.d.band.p50.length;
+    // коридор 5–95
+    ctx.beginPath();
+    for (let i=0;i<n;i++){ const x = X(i/(n-1)), y = Y(s.d.band.p95[i]); i? ctx.lineTo(x,y) : ctx.moveTo(x,y); }
+    for (let i=n-1;i>=0;i--){ ctx.lineTo(X(i/(n-1)), Y(s.d.band.p5[i])); }
+    ctx.closePath();
+    ctx.fillStyle = `rgba(${s.color},0.10)`;
+    ctx.fill();
+  }
+  for (const s of series){
+    const n = s.d.band.p50.length;
+    ctx.beginPath();
+    for (let i=0;i<n;i++){ const x = X(i/(n-1)), y = Y(s.d.band.p50[i]); i? ctx.lineTo(x,y) : ctx.moveTo(x,y); }
+    ctx.strokeStyle = `rgb(${s.color})`;
+    ctx.lineWidth = 2.2; ctx.lineJoin = 'round';
+    ctx.stroke();
+  }
+}
+
+/* ───────────────────────── пресеты и запуск ───────────────────────── */
+function applyPreset(kind){
+  const keepMc = S.mc;
+  S = JSON.parse(JSON.stringify(DEFAULTS));
+  S.mc = keepMc;
+  S.A.c = kind === 'cost' ? 0.10 : 0;
+  S.B.c = kind === 'cost' ? 0.10 : 0;
+  if (kind === 'waves') S.mc = {
+    on:true,
+    A: { w:0.80, pi:0.30, dp:0.10, kR:0.60 },
+    B: { w:0.80, pi:0.30, dp:0.10, kR:0.60 }
+  };
+  buildCards(); buildCap(); buildBudget(); buildMC(); render();
+}
+
+document.getElementById('preset').addEventListener('click', () => applyPreset('plain'));
+document.getElementById('presetCost').addEventListener('click', () => applyPreset('cost'));
+document.getElementById('presetWaves').addEventListener('click', () => applyPreset('waves'));
+window.addEventListener('resize', () => schedule());
+
+buildCards();
+buildCap();
+buildBudget();
+buildMC();
+render();
+
+document.getElementById('foot').innerHTML = `
+  Модель: биномиальные сделки с полным реинвестом, размер ставки — доля текущего эквити, издержки заданы в единицах риска (1R = сумма риска на сделку).
+  Порог оборачиваемости сравнивает логарифмический рост: <code>N_A·g_A</code> против <code>N_B·g_B</code>, поэтому реинвест учтён корректно,
+  а не как сумма процентов. Монте-Карло без волн розыгрывает сделки независимо; с включёнными режимами каждая сделка идёт по двухсостоятельной
+  цепи Маркова («норма» / «полоса»), где в полосе одновременно падают винрейт и реальный risk/reward, а доля времени в полосе
+  задаётся отдельно. Цепи у двух методов независимы и имеют свои параметры (w, π, Δp, kR) — волны не синхронизированы.
+  Длины волн в двух режимах разные: при доле π норма длится ≈ 1/(π(1−w)) сделок, полоса — ≈ 1/((1−π)(1−w)). Аналитика считает эффективные
+  E, g и σ как смесь режимов по времени, поэтому модель и Монте-Карло сходятся в медиане капитала.
+  Депозит входит через оборот: чтобы рискнуть f при стопе s, позиция должна быть в f/s раз больше депозита, поэтому плечо ставит потолок риска
+  f ≤ плечо·s, а доля наполнения уменьшает фактическую позицию (и рост) при том же ожидании в R.
+  Неблагоприятный отбор задан штрафом к винрейту, пропорциональным недостаче (слайдер — п.п. на каждые 10 п.п. недобора):
+  лимитные входы срабатывают охотнее там, где цена идёт против вас, поэтому при наполнении ниже 100% винрейт снижается и штраф входит в ожидание, рост, порог и Монте-Карло. Абсолютные кратности роста при большом винрейте
+  выглядят нереалистично — это следствие допущения о вечном неизменном эдже; сравнивать нужно отношения и просадки.
+`;
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+{
+  "name": "turnover-vs-margin",
+  "productName": "TurnoverVsMargin",
+  "version": "1.0.0",
+  "description": "Калькулятор сравнения торговли на оборачиваемости и на марже",
+  "author": "TurnoverVsMargin",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "icon": "node tools/make-icon.js",
+    "dist": "electron-packager . TurnoverVsMargin --platform=win32 --arch=x64 --out=dist --overwrite --asar --app-version=1.0.0 --icon=build/icon.ico --ignore=\"^/(dist|release|node_modules|\\.freebuff|\\.git|package-lock\\.json)\"",
+    "installer": "electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "local.turnover.vs.margin",
+    "productName": "TurnoverVsMargin",
+    "copyright": "TurnoverVsMargin",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "index.html",
+      "package.json",
+      "build/icon.ico"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "TurnoverVsMargin-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Оборачиваемость vs маржа",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "runAfterFinish": true
+    }
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.0",
+    "electron": "^45.2.3",
+    "electron-builder": "^26.18.0"
+  }
+}
